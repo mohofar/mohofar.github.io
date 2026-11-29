@@ -86,10 +86,11 @@
     render() {
       const box = $('#passport');
       if (!box) return;
-      box.innerHTML = `<span class="lbl">${L('rooms', 'kamers')}</span>` + S.routes.map((r) => {
+      const n = this.solved.size, N = S.routes.length;
+      box.innerHTML = `<span class="lbl">${L('rooms', 'kamers')}</span><span class="dots">` + S.routes.map((r) => {
         const d = this.solved.has(r.id);
         return `<a href="#${r.id}" class="${d ? 'done' : ''}" title="${r.n} ${esc(r.name)}${d ? L(' · solved', ' · opgelost') : ''}" aria-label="${L('Room', 'Kamer')} ${r.n} ${esc(r.name)}${d ? L(', solved', ', opgelost') : ''}"></a>`;
-      }).join('');
+      }).join('') + `</span><a class="sum${n ? ' done' : ''}" href="#network" aria-label="${L(`${n} of ${N} rooms solved`, `${n} van ${N} kamers opgelost`)}"><i aria-hidden="true"></i>${n}/${N}</a>`;
     }
   };
 

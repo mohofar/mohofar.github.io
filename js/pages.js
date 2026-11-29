@@ -31,8 +31,8 @@
   const INPUT_TO_PATH = { phd: 0, industry: 1, compress: 2, covid: 3, bme: 4, ee: 5 };
   page('path', L('Path', 'Pad'), (el) => {
     const P = S.path, nx = S.next;
-    const item = (c, i) => `<li class="pt-item" data-i="${i}" style="--w:${Math.max(3, 12 - i * 1.6).toFixed(1)}px">
-        <svg class="pt-root" viewBox="0 0 74 40" aria-hidden="true"><path d="M0 4 C 20 6, 40 26, 60 21" stroke-width="${Math.max(2, 5 - i * 0.5).toFixed(1)}"/><path d="M12 8 q -5 14 -11 26" stroke-width="1.2" opacity=".4"/></svg>
+    const item = (c, i) => `<li class="pt-item" data-i="${i}" style="--w:${Math.max(3, 12 - i * 1.6).toFixed(1)}px;--rw:${Math.max(2, 5 - i * 0.5).toFixed(1)}px">
+        <span class="pt-root" aria-hidden="true"></span>
         <button class="pt-head" type="button" aria-expanded="false"><span class="pt-node"></span><span class="pt-y">${esc(c.y)}</span><span class="pt-t">${esc(c.t)}</span><span class="pt-p">${esc(c.p)}</span><span class="pt-x" aria-hidden="true">+</span></button>
         <div class="pt-body" hidden><p>${esc(c.s)}</p><div class="tags">${(c.g || []).map((g) => `<span class="tag">${esc(g)}</span>`).join('')}</div></div></li>`;
     el.innerHTML = `<div class="wrap">${head(L('Path', 'Pad'), L('My path', 'Mijn pad'), L('The experiences that feed the network, newest first. Open a chapter to read it.', 'De ervaringen die het netwerk voeden, de nieuwste eerst. Open een hoofdstuk om het te lezen.'))}
