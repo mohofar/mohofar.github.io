@@ -64,50 +64,83 @@
     }
   });
 
-  /* ---------- research questions: static drawings that say what the question is about ---------- */
-  const FEMUR = '<circle cx="12" cy="11" r="10" vector-effect="non-scaling-stroke"/><path vector-effect="non-scaling-stroke" d="M18 16 L28 27 Q34 24 37 28 Q38 34 33 38 L32 72 L22 72 L23 38 L15 23 Z"/>';
-  const femur = (x, y, s, a) => `<g transform="translate(${x} ${y}) scale(${s})" ${a}>${FEMUR}</g>`;
-  const solid = 'fill="#EAD9B5" stroke="#142B6F" stroke-width="1.6"';
-  function netGlyph(x0, gap, layers, top, h) {
-    let e = '', n = '';
-    const pos = layers.map((c, li) => Array.from({ length: c }, (_, i) => [x0 + li * gap, top + (i + 0.5) * h / c]));
-    for (let l = 0; l < pos.length - 1; l++) for (const a of pos[l]) for (const b of pos[l + 1]) e += `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}" stroke="#C7CFE0" stroke-width=".8"/>`;
-    pos.forEach((col) => col.forEach(([x, y]) => { n += `<circle cx="${x}" cy="${y}" r="4.2" fill="#142B6F"/>`; }));
-    return e + n;
+  /* ---------- research questions: drawings that say what each question is about ----------
+     The four bone pictures are rendered from the public paediatric CT hips in mesh/ (build/make_question_art.py);
+     the labels stay here so they follow the language. */
+  const T = (x, y, t, a = 'middle', c = 'gl') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+  const IMG = (n) => `<image href="img/q/${n}.webp" x="0" y="0" width="300" height="150"/>`;
+  const ARROW = (x0, x1, y, col = '#0B1433') => `<path d="M${x0} ${y} H${x1 - 6}" stroke="${col}" stroke-width="1.6"/><path d="M${x1} ${y} l-7 -4.2 v8.4 z" fill="${col}"/>`;
+  function cuboid(x, y, w, h, d, ghost) {        // front face at (x, y); depth drawn up and to the right
+    const dy = d * 0.55;
+    const top = `M${x} ${y} L${x + d} ${y - dy} L${x + w + d} ${y - dy} L${x + w} ${y} Z`;
+    const side = `M${x + w} ${y} L${x + w + d} ${y - dy} L${x + w + d} ${y + h - dy} L${x + w} ${y + h} Z`;
+    if (ghost) return `<g fill="none" stroke="#6F7FA6" stroke-width=".9" stroke-dasharray="2.2 2"><rect x="${x}" y="${y}" width="${w}" height="${h}"/><path d="${top}"/><path d="${side}"/></g>`;
+    return `<path d="${top}" fill="#2E57D6"/><path d="${side}" fill="#0E1E4D"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#142B6F"/>`;
+  }
+  function ridge() {                              // weekly intensity histograms of incoming scans; the last weeks drift
+    const rows = 8, x0 = 54, x1 = 258, top = 22, gap = 12, amp = 18;
+    let out = `<rect x="${(x0 + 0.42 * (x1 - x0) - 28).toFixed(1)}" y="${top - 6}" width="56" height="${gap * (rows - 1) + 10}" fill="#C7CFE0" opacity=".5"/>`;
+    for (let r = 0; r < rows; r++) {
+      const drift = Math.max(0, r - 4), mu = 0.42 + drift * 0.085 + Math.sin(r * 2.3) * 0.012, sd = 0.1 + drift * 0.018;
+      const base = top + r * gap + 8, pts = [];
+      for (let i = 0; i <= 48; i++) {
+        const u = i / 48, g = Math.exp(-0.5 * ((u - mu) / sd) ** 2) + 0.35 * Math.exp(-0.5 * ((u - 0.18) / 0.06) ** 2);
+        pts.push(`${(x0 + u * (x1 - x0)).toFixed(1)} ${(base - g * amp * 0.72).toFixed(1)}`);
+      }
+      const warn = drift > 0;
+      out += `<path d="M${x0} ${base} L${pts.join(' L')} L${x1} ${base} Z" fill="${warn ? '#F4E3CB' : '#EEF1F7'}" stroke="${warn ? '#E2A85A' : '#142B6F'}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    }
+    return out;
+  }
+  function docCard(x, y, n, hl) {
+    const fold = 9, w = 82, h = 50;
+    let lines = '';
+    for (let i = 0; i < 5; i++) lines += `<rect x="${x + 9}" y="${y + 11 + i * 7.4}" width="${[58, 52, 60, 44, 54][i]}" height="3" rx="1.5" fill="${i === hl ? '#2E57D6' : '#C7CFE0'}"/>`;
+    return `<path d="M${x} ${y} H${x + w - fold} L${x + w} ${y + fold} V${y + h} H${x} Z" fill="#FFFFFF" stroke="#142B6F" stroke-width="1.2"/><path d="M${x + w - fold} ${y} V${y + fold} H${x + w}" fill="none" stroke="#142B6F" stroke-width="1.2"/>`
+      + `<rect x="${x + 6}" y="${y + 8.5 + hl * 7.4}" width="66" height="8" rx="2" fill="#2E57D6" opacity=".14"/>${lines}`
+      + `<circle cx="${x}" cy="${y}" r="7" fill="#2E57D6"/><text class="gw" x="${x}" y="${y + 3.4}" text-anchor="middle" fill="#FFFFFF">${n}</text>`;
   }
   const GLYPH = {
-    adapt: () => `<rect x="18" y="14" width="100" height="100" rx="8" fill="#0E1E4D"/><circle cx="68" cy="64" r="30" fill="#6F7FA6"/><circle cx="68" cy="64" r="14" fill="#2A3A6A"/>
-      <path d="M128 64 H160" stroke="#0B1433" stroke-width="2"/><path d="M166 64 l-10 -6 v12 z" fill="#0B1433"/><text class="gl" x="146" y="52" text-anchor="middle">${L('model', 'model')}</text>
-      <rect x="182" y="14" width="100" height="100" rx="8" fill="#0E1E4D"/><circle cx="232" cy="64" r="30" fill="#6F7FA6"/><circle cx="232" cy="64" r="14" fill="#2A3A6A"/>
-      <circle cx="232" cy="64" r="30" fill="rgba(159,219,255,.5)" stroke="#9FDBFF" stroke-width="2.5"/>
-      <text class="gl" x="68" y="134" text-anchor="middle">${L('child scan', 'scan van een kind')}</text><text class="gl" x="232" y="134" text-anchor="middle">${L('mask, no labels used', 'masker, zonder labels')}</text>`,
-    grow: () => `<path d="M16 124 H288" stroke="#0B1433" stroke-width="1.2"/>` + [[0.58, 30], [0.78, 88], [0.95, 154], [1.12, 226]].map(([s, x], i) =>
-      femur(x, 124 - 72 * s, s, solid) + `<text class="gl" x="${x + 20 * s}" y="141" text-anchor="middle">${[1, 8, 12, 16][i]}${L(' y', ' jr')}</text>`).join(''),
-    fan: () => femur(28, 30, 1.0, solid) + `<text class="gl" x="48" y="122" text-anchor="middle">${L('today', 'vandaag')}</text>
-      <g fill="none" stroke="#2E57D6" stroke-width="1.4" stroke-dasharray="4 4"><path d="M80 52 C120 52 140 30 180 34"/><path d="M80 58 C120 58 140 58 180 60"/><path d="M80 64 C120 64 140 92 180 92"/></g>
-      ${femur(206, 32, 0.94, 'fill="rgba(46,87,214,.08)" stroke="#142B6F" stroke-width="1.3"')}${femur(200, 24, 1.06, 'fill="none" stroke="#2E57D6" stroke-width="1.3" stroke-dasharray="3 3"')}${femur(212, 40, 0.84, 'fill="none" stroke="#2E57D6" stroke-width="1.3" stroke-dasharray="3 3"')}
-      <text class="gl" x="232" y="132" text-anchor="middle">${L('in a few years?', 'over een paar jaar?')}</text>`,
-    density: () => `<defs><linearGradient id="qdv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAD9B5"/><stop offset="1" stop-color="#142B6F"/></linearGradient><linearGradient id="qdh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EAD9B5"/><stop offset="1" stop-color="#142B6F"/></linearGradient></defs>
-      ${femur(44, 8, 1.75, 'fill="url(#qdv)" stroke="#142B6F" stroke-width="1.6"')}
-      <text class="gl" x="176" y="30">${L('bone density', 'botdichtheid')}</text><rect x="176" y="38" width="96" height="12" fill="url(#qdh)"/>
-      <text class="gl" x="176" y="64">${L('low', 'laag')}</text><text class="gl" x="272" y="64" text-anchor="end">${L('high', 'hoog')}</text>
-      <text class="gl" x="176" y="98">${L('3D shape', '3D-vorm')}</text><text class="gl" x="176" y="114">${L('+ density', '+ dichtheid')}</text><text class="gl" x="176" y="130">${L('+ time', '+ tijd')}</text>`,
-    small: () => netGlyph(24, 30, [5, 7, 7, 5], 14, 104) + `<path d="M130 66 H158" stroke="#0B1433" stroke-width="2"/><path d="M164 66 l-10 -6 v12 z" fill="#0B1433"/>`
-      + netGlyph(192, 30, [3, 4, 2], 36, 60) + `<circle cx="268" cy="22" r="10" fill="none" stroke="#2E57D6" stroke-width="1.8"/><path d="M268 22 V15 M268 22 L273 25 M265 9 H271" stroke="#2E57D6" stroke-width="1.8"/>
-      <text class="gl" x="70" y="140" text-anchor="middle">${L('large', 'groot')}</text><text class="gl" x="222" y="140" text-anchor="middle">${L('small, fast', 'klein, snel')}</text>`,
-    monitor: () => `<rect x="24" y="44" width="256" height="34" fill="#C7CFE0" opacity=".55"/><text class="gl" x="28" y="38">${L('normal range', 'normaal bereik')}</text>
-      <polyline points="24,64 44,56 64,67 84,58 104,65 124,54 144,62 164,57 184,66 204,52 224,40 244,30 264,20 280,14" fill="none" stroke="#142B6F" stroke-width="2"/>
-      <g transform="translate(236 4)"><path d="M0 20 L12 0 L24 20 Z" fill="#E2A85A"/><text class="gw" x="12" y="17" text-anchor="middle">!</text></g><text class="gl" x="230" y="18" text-anchor="end">${L('drift: warn', 'drift: waarschuw')}</text>
-      <path d="M24 124 H282" stroke="#0B1433" stroke-width="1.2"/><text class="gl" x="282" y="140" text-anchor="end">${L('incoming scans over time', 'binnenkomende scans in de tijd')}</text>`,
-    ground: () => `<path d="M20 18 H168 a8 8 0 0 1 8 8 V84 a8 8 0 0 1 -8 8 H62 L44 110 L48 92 H28 a8 8 0 0 1 -8 -8 V26 a8 8 0 0 1 8 -8 Z" fill="#FFFFFF" stroke="#142B6F" stroke-width="1.6"/>
-      <rect x="34" y="32" width="122" height="6" rx="3" fill="#C7CFE0"/><rect x="34" y="46" width="104" height="6" rx="3" fill="#C7CFE0"/><rect x="34" y="60" width="70" height="6" rx="3" fill="#C7CFE0"/>
-      <rect x="112" y="57" width="20" height="14" rx="3" fill="#2E57D6"/><text class="gw" x="122" y="68" text-anchor="middle" fill="#FFFFFF">1</text>
-      <rect x="138" y="57" width="20" height="14" rx="3" fill="#2E57D6"/><text class="gw" x="148" y="68" text-anchor="middle" fill="#FFFFFF">2</text>
-      <g fill="#FFFFFF" stroke="#142B6F" stroke-width="1.4"><path d="M214 12 H246 L256 22 V60 H214 Z"/><path d="M226 66 H258 L268 76 V114 H226 Z"/></g>
-      <g stroke="#C7CFE0" stroke-width="3"><path d="M220 30 H248 M220 38 H244 M220 46 H248"/><path d="M232 84 H260 M232 92 H256 M232 100 H260"/></g>
-      <text class="gl" x="250" y="10" text-anchor="end">1</text><text class="gl" x="272" y="72">2</text>
-      <g fill="none" stroke="#2E57D6" stroke-width="1.2" stroke-dasharray="3 3"><path d="M132 64 C170 64 190 36 212 36"/><path d="M158 66 C190 70 206 90 224 90"/></g>
-      <text class="gl" x="98" y="136" text-anchor="middle">${L('answer', 'antwoord')}</text><text class="gl" x="240" y="136" text-anchor="middle">${L('sources', 'bronnen')}</text>`
+    adapt: () => IMG('adapt') + ARROW(136, 164, 65) + T(150, 55, L('model', 'model'))
+      + T(72, 141, L('child scan', 'scan van een kind')) + T(228, 141, L('mask, no labels used', 'masker, zonder labels'))
+      + `<rect x="184" y="113" width="7" height="7" fill="#E2A85A"/>${T(194, 119.5, L('pelvis', 'bekken'), 'start', 'gs gi')}<rect x="232" y="113" width="7" height="7" fill="#9FDBFF"/>${T(242, 119.5, 'femur', 'start', 'gs gi')}`,
+    grow: () => IMG('grow') + [38.1, 94, 157, 230.9].map((x, i) => T(x, 143, `${[1, 8, 12, 16][i]}${L(' y', ' jr')}`)).join('')
+      + T(292, 14, L('true scale', 'ware grootte'), 'end', 'gs'),
+    fan: () => IMG('fan') + `<path d="M96 66 C 122 50, 158 50, 184 62" fill="none" stroke="#2E57D6" stroke-width="1.4" stroke-dasharray="4 3"/><path d="M190 65.5 l-8.4 -0.2 l4.6 -6.8 z" fill="#2E57D6"/>`
+      + T(56, 143, L('today', 'vandaag')) + T(223, 143, L('in a few years?', 'over een paar jaar?')),
+    density: () => IMG('density') + `<defs><linearGradient id="qdh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F5EDDB"/><stop offset=".3" stop-color="#EAD9B5"/><stop offset=".62" stop-color="#6F7FA6"/><stop offset="1" stop-color="#0E1E4D"/></linearGradient></defs>`
+      + T(176, 30, L('bone density', 'botdichtheid'), 'start') + `<rect x="176" y="38" width="100" height="10" fill="url(#qdh)"/>`
+      + T(176, 62, L('low', 'laag'), 'start') + T(276, 62, L('high', 'hoog'), 'end')
+      + T(176, 96, L('3D shape', '3D-vorm'), 'start') + T(176, 112, L('+ density', '+ dichtheid'), 'start') + T(176, 128, L('+ time', '+ tijd'), 'start'),
+    small: () => {
+      // a 3D encoder-decoder: dashed blocks are the large model, solid blocks the slimmed one
+      const lv = [[22, 26, 44, 9], [60, 52, 34, 14], [98, 76, 26, 19], [138, 90, 20, 24], [180, 76, 26, 19], [218, 52, 34, 14], [256, 26, 44, 9]];
+      let skip = '', ghost = '', solid = '';
+      for (let i = 0; i < 3; i++) { const a = lv[i], b = lv[6 - i], y = a[1] + a[2] / 2; skip += `<path d="M${a[0] + a[3] + a[2] * 0.32 + 3} ${y} H${b[0] - 3}" stroke="#6F7FA6" stroke-width=".9" stroke-dasharray="3 3"/>`; }
+      lv.forEach(([x, y, h, w], i) => {
+        ghost += cuboid(x, y, w, h, h * 0.32, true);
+        solid += cuboid(x, y, Math.max(2.5, w * 0.38), h, h * 0.32, false);
+        if (i < 6) {
+          const n = lv[i + 1], down = n[1] > y;
+          solid += `<path d="M${x + w + 2} ${down ? y + h - 2 : y + 2} L${n[0] - 2} ${down ? n[1] + 2 : n[1] + n[2] - 2}" stroke="#0B1433" stroke-width="1" opacity=".5"/>`;
+        }
+      });
+      return skip + ghost + solid
+        + `<g transform="translate(276 124)"><circle r="8.5" fill="none" stroke="#2E57D6" stroke-width="1.6"/><path d="M0 0 V-5 M0 0 L3.6 2.4 M-3 -12 H3" stroke="#2E57D6" stroke-width="1.6" stroke-linecap="round"/></g>`
+        + cuboid(22, 131, 6, 9, 3, true) + T(36, 140, L('large', 'groot'), 'start') + cuboid(88, 131, 2.6, 9, 3, false) + T(98, 140, L('small, fast', 'klein, snel'), 'start');
+    },
+    monitor: () => ridge() + T(140, 11, L('normal range', 'normaal bereik'))
+      + T(48, 31, L('week 1', 'week 1'), 'end', 'gs') + T(48, 115, L('week 8', 'week 8'), 'end', 'gs')
+      + `<g transform="translate(264 88)"><path d="M0 16 L9.5 0 L19 16 Z" fill="#E2A85A"/><text class="gw" x="9.5" y="13.5" text-anchor="middle">!</text></g>` + T(284, 11, L('drift: warn', 'drift: waarschuw'), 'end', 'gs ga')
+      + `<path d="M54 128 H258" stroke="#0B1433" stroke-width="1"/>` + T(258, 142, L('intensity of incoming scans', 'intensiteit van nieuwe scans'), 'end'),
+    ground: () => `<path d="M14 12 H164 a8 8 0 0 1 8 8 V76 a8 8 0 0 1 -8 8 H56 L40 100 L43 84 H22 a8 8 0 0 1 -8 -8 V20 a8 8 0 0 1 8 -8 Z" fill="#FFFFFF" stroke="#142B6F" stroke-width="1.3"/>`
+      + `<rect x="26" y="26" width="128" height="4" rx="2" fill="#C7CFE0"/><rect x="26" y="38" width="62" height="4" rx="2" fill="#C7CFE0"/><rect x="92" y="35.5" width="52" height="9" rx="2" fill="#2E57D6" opacity=".14"/><rect x="94" y="38" width="48" height="4" rx="2" fill="#2E57D6"/>`
+      + `<rect x="26" y="50" width="104" height="4" rx="2" fill="#C7CFE0"/><rect x="24" y="59.5" width="74" height="9" rx="2" fill="#2E57D6" opacity=".14"/><rect x="26" y="62" width="70" height="4" rx="2" fill="#2E57D6"/>`
+      + `<rect x="148" y="34" width="11" height="11" rx="2.5" fill="#2E57D6"/><text class="gw" x="153.5" y="42.4" text-anchor="middle" fill="#FFFFFF">1</text><rect x="101" y="58" width="11" height="11" rx="2.5" fill="#2E57D6"/><text class="gw" x="106.5" y="66.4" text-anchor="middle" fill="#FFFFFF">2</text>`
+      + `<g fill="none" stroke="#2E57D6" stroke-width="1" stroke-dasharray="3 2.5"><path d="M159 39 C 178 39, 186 30, 199 30"/><path d="M112 64 C 150 66, 172 98, 199 98"/></g>`
+      + docCard(206, 12, 1, 2) + docCard(206, 80, 2, 2)
+      + `<rect x="14" y="108" width="150" height="20" rx="10" fill="none" stroke="#8A5A1C" stroke-width="1.1" stroke-dasharray="3 2.5"/>` + T(89, 121.5, L('no source: no answer', 'geen bron: geen antwoord'), 'middle', 'gs ga')
+      + T(93, 145, L('answer', 'antwoord')) + T(247, 145, L('sources', 'bronnen'))
   };
   page('questions', L('Questions', 'Vragen'), (el) => {
     el.innerHTML = `<div class="wrap">${head(L('Questions', 'Vragen'), L('What I am working on', 'Waar ik aan werk'), L('The questions behind my work. The answers stay with the papers until they are published.', 'De vragen achter mijn werk. De antwoorden blijven bij de publicaties tot ze zijn verschenen.'))}
